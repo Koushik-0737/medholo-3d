@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — MED-HOLO 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   MED-HOLO 3D — Shared design system
+   Theme: clinical scanner. Deep navy field, single teal scan-glow accent,
+   amber used only as a rare calibration mark. Display face is geometric/
+   technical, body is neutral, mono is reserved for data & timestamps —
+   because this product's whole job is reading data off scans.
+   ========================================================================== */
+
+:root{
+  --bg:            #0a0f1c;
+  --bg-raise:      #0d1424;
+  --surface:       #121a2d;
+  --surface-2:     #1a2439;
+  --line:          rgba(255,255,255,0.08);
+  --line-strong:   rgba(255,255,255,0.14);
+
+  --text:          #e9edf5;
+  --text-dim:      #aab3c5;
+  --text-mute:     #6d7890;
+
+  --accent:        #46d4c8;      /* scan teal */
+  --accent-dim:    #2b8e86;
+  --accent-glow:   rgba(70,212,200,0.35);
+  --amber:         #f2a65a;      /* calibration mark — used sparingly */
+
+  --danger:        #e8677a;
+  --good:          #58d68d;
+
+  --radius-sm:     8px;
+  --radius-md:     14px;
+  --radius-lg:     22px;
+
+  --shadow-card:   0 10px 30px -12px rgba(0,0,0,0.55);
+  --shadow-glow:   0 0 0 1px rgba(70,212,200,0.15), 0 0 40px -8px rgba(70,212,200,0.25);
+
+  --ff-display:    'Space Grotesk', 'Sora', sans-serif;
+  --ff-body:       'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ff-mono:       'JetBrains Mono', 'SFMono-Regular', Menlo, monospace;
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--ff-body);
+  font-size:16px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+h1,h2,h3,h4{
+  font-family:var(--ff-display);
+  font-weight:600;
+  line-height:1.15;
+  margin:0 0 .5em;
+  letter-spacing:-0.01em;
+}
+p{ margin:0 0 1em; color:var(--text-dim); }
+a{ color:inherit; text-decoration:none; }
+ul{ margin:0; padding:0; list-style:none; }
+button{ font-family:inherit; cursor:pointer; }
+img{ max-width:100%; display:block; }
+::selection{ background:var(--accent); color:#04110f; }
+
+/* visible keyboard focus everywhere */
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:3px;
+  border-radius:4px;
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important; }
+}
+
+.container{ max-width:1240px; margin:0 auto; padding:0 32px; }
+.eyebrow{
+  font-family:var(--ff-mono);
+  font-size:12.5px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--accent);
+  display:flex; align-items:center; gap:10px;
+  margin-bottom:14px;
+}
+.eyebrow::before{
+  content:''; width:16px; height:1px; background:var(--accent);
+}
+
+/* scanline sweep — the one signature motif, reused across pages */
+.scan-frame{ position:relative; overflow:hidden; }
+.scan-frame::after{
+  content:'';
+  position:absolute; left:0; right:0; height:2px;
+  background:linear-gradient(90deg, transparent, var(--accent) 50%, transparent);
+  box-shadow:0 0 16px 2px var(--accent-glow);
+  animation:sweep 3.2s ease-in-out infinite;
+  opacity:.85;
+}
+@keyframes sweep{
+  0%{ top:2%; opacity:0; }
+  8%{ opacity:.85; }
+  50%{ top:98%; opacity:.85; }
+  60%{ opacity:0; }
+  100%{ top:98%; opacity:0; }
+}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:14px 26px;
+  border-radius:11px;
+  font-size:14.5px;
+  font-weight:600;
+  border:1px solid transparent;
+  transition:transform .18s ease, box-shadow .25s ease, background .2s ease, border-color .2s ease;
+  white-space:nowrap;
+}
+.btn-primary{
+  background:var(--accent);
+  color:#041512;
+  box-shadow:0 8px 24px -8px var(--accent-glow);
+}
+.btn-primary:hover{ transform:translateY(-2px); box-shadow:0 14px 30px -8px var(--accent-glow); background:#5be0d4; }
+.btn-primary:active{ transform:translateY(0); }
+.btn-ghost{
+  background:transparent; color:var(--text); border-color:var(--line-strong);
+}
+.btn-ghost:hover{ border-color:var(--accent); color:var(--accent); transform:translateY(-2px); }
+.btn-block{ width:100%; }
+.btn[disabled]{ opacity:.6; pointer-events:none; }
+
+.btn-loading .btn-label{ visibility:hidden; }
+.btn-loading{ position:relative; }
+.btn-loading::after{
+  content:''; position:absolute; width:18px; height:18px; border-radius:50%;
+  border:2px solid rgba(4,21,18,.35); border-top-color:#041512;
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{ to{ transform:rotate(360deg); } }
+
+/* ---------- top navigation (marketing pages) ---------- */
+.topnav{
+  position:sticky; top:0; z-index:50;
+  background:rgba(10,15,28,0.72);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.topnav .container{ display:flex; align-items:center; justify-content:space-between; height:76px; }
+.brand{ display:flex; align-items:center; gap:10px; font-family:var(--ff-display); font-weight:700; font-size:18px; letter-spacing:-.01em; }
+.brand-mark{ width:30px; height:30px; }
+.navlinks{ display:flex; align-items:center; gap:36px; }
+.navlinks a{ font-size:14.5px; color:var(--text-dim); position:relative; padding:6px 0; }
+.navlinks a:hover, .navlinks a.active{ color:var(--text); }
+.navlinks a.active::after{
+  content:''; position:absolute; left:0; right:0; bottom:-2px; height:2px; background:var(--accent); border-radius:2px;
+}
+.nav-cta{ display:flex; align-items:center; gap:14px; }
+.nav-toggle{ display:none; background:none; border:1px solid var(--line-strong); border-radius:8px; padding:8px; }
+.nav-toggle svg{ width:20px; height:20px; stroke:var(--text); }
+
+@media (max-width:860px){
+  .navlinks{
+    position:fixed; inset:76px 0 0 0; background:var(--bg-raise);
+    flex-direction:column; padding:32px; gap:24px; transform:translateX(100%);
+    transition:transform .3s ease; border-top:1px solid var(--line);
+  }
+  .navlinks.open{ transform:translateX(0); }
+  .nav-toggle{ display:inline-flex; }
+}
+
+/* ---------- footer ---------- */
+.site-footer{ border-top:1px solid var(--line); padding:48px 0 28px; margin-top:60px; }
+.footer-grid{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:32px; margin-bottom:32px; }
+.footer-links{ display:flex; gap:28px; flex-wrap:wrap; }
+.footer-links a{ color:var(--text-dim); font-size:14px; }
+.footer-links a:hover{ color:var(--accent); }
+.footer-bottom{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; color:var(--text-mute); font-size:13px; font-family:var(--ff-mono); border-top:1px solid var(--line); padding-top:20px; }
+.social-row{ display:flex; gap:14px; }
+.social-row a{ width:34px; height:34px; border:1px solid var(--line-strong); border-radius:9px; display:flex; align-items:center; justify-content:center; }
+.social-row a:hover{ border-color:var(--accent); }
+.social-row svg{ width:16px; height:16px; stroke:var(--text-dim); }
+.social-row a:hover svg{ stroke:var(--accent); }
+
+/* ---------- cards ---------- */
+.card{
+  background:linear-gradient(180deg, var(--surface), var(--surface-2));
+  border:1px solid var(--line);
+  border-radius:var(--radius-md);
+  padding:28px;
+  transition:transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+.card:hover{ transform:translateY(-4px); border-color:var(--line-strong); box-shadow:var(--shadow-card); }
+
+/* ---------- reveal-on-scroll ---------- */
+.reveal{ opacity:0; transform:translateY(24px); transition:opacity .7s ease, transform .7s ease; }
+.reveal.in{ opacity:1; transform:translateY(0); }
+.stagger.in > *{ transition-delay:calc(var(--i, 0) * 90ms); }
+
+/* ---------- glass card (login / contact) ---------- */
+.glass-card{
+  background:rgba(18,26,45,0.55);
+  border:1px solid rgba(255,255,255,0.12);
+  backdrop-filter:blur(20px);
+  border-radius:var(--radius-lg);
+  box-shadow:0 30px 60px -20px rgba(0,0,0,0.6);
+}
+
+/* ---------- form fields ---------- */
+.field{ position:relative; margin-bottom:22px; }
+.field input, .field textarea{
+  width:100%;
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--line-strong);
+  color:var(--text);
+  border-radius:10px;
+  padding:18px 16px 8px;
+  font-size:15px;
+  font-family:var(--ff-body);
+  transition:border-color .2s ease, background .2s ease;
+}
+.field textarea{ min-height:120px; resize:vertical; padding-top:22px; }
+.field label{
+  position:absolute; left:16px; top:16px;
+  color:var(--text-mute); font-size:15px;
+  pointer-events:none;
+  transition:all .18s ease;
+}
+.field input:focus, .field textarea:focus{ outline:none; border-color:var(--accent); background:rgba(70,212,200,0.05); }
+.field input:focus ~ label,
+.field input:not(:placeholder-shown) ~ label,
+.field textarea:focus ~ label,
+.field textarea:not(:placeholder-shown) ~ label{
+  top:6px; font-size:11px; letter-spacing:.03em; color:var(--accent); text-transform:uppercase;
+}
+.field .toggle-pass{
+  position:absolute; right:14px; top:14px; background:none; border:none; padding:6px;
+}
+.field .toggle-pass svg{ width:18px; height:18px; stroke:var(--text-mute); }
+.field .toggle-pass:hover svg{ stroke:var(--accent); }
+.field-error{ font-size:12.5px; color:var(--danger); margin-top:6px; display:none; font-family:var(--ff-mono); }
+.field.has-error input{ border-color:var(--danger); }
+.field.has-error .field-error{ display:block; }
+
+.checkbox-row{ display:flex; align-items:center; justify-content:space-between; margin-bottom:26px; font-size:14px; }
+.checkbox-row label{ display:flex; align-items:center; gap:9px; color:var(--text-dim); cursor:pointer; }
+.checkbox-row input[type=checkbox]{ accent-color:var(--accent); width:16px; height:16px; }
+.checkbox-row a{ color:var(--accent); }
+.checkbox-row a:hover{ text-decoration:underline; }
+
+.divider-or{ display:flex; align-items:center; gap:14px; margin:22px 0; color:var(--text-mute); font-size:12.5px; font-family:var(--ff-mono); text-transform:uppercase; letter-spacing:.08em; }
+.divider-or::before, .divider-or::after{ content:''; flex:1; height:1px; background:var(--line); }
+
+.toast{
+  position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--surface-2); border:1px solid var(--accent); color:var(--text);
+  padding:14px 22px; border-radius:10px; font-size:14px; display:flex; align-items:center; gap:10px;
+  opacity:0; pointer-events:none; transition:all .3s ease; z-index:200; box-shadow:var(--shadow-card);
+}
+.toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+.toast svg{ width:18px; height:18px; stroke:var(--good); }
+
+/* util */
+.text-center{ text-align:center; }
+.mt-0{ margin-top:0; }
+.grad-text{ background:linear-gradient(90deg, var(--text), var(--accent)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+</style>
+<style>
+  .app-shell{ display:flex; min-height:100vh; }
+
+  /* ---- sidebar ---- */
+  .sidebar{
+    width:250px; flex-shrink:0; background:var(--bg-raise); border-right:1px solid var(--line);
+    display:flex; flex-direction:column; padding:24px 18px; position:sticky; top:0; height:100vh;
+    transition:width .25s ease;
+  }
+  .sidebar .brand{ padding:0 8px 26px; }
+  .side-nav{ display:flex; flex-direction:column; gap:4px; flex:1; }
+  .side-nav a{
+    display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px;
+    color:var(--text-dim); font-size:14.5px; font-weight:500; transition:background .18s ease, color .18s ease;
+  }
+  .side-nav a svg{ width:18px; height:18px; stroke:currentColor; flex-shrink:0; }
+  .side-nav a:hover{ background:var(--surface-2); color:var(--text); }
+  .side-nav a.active{ background:rgba(70,212,200,0.1); color:var(--accent); }
+  .side-bottom{ border-top:1px solid var(--line); padding-top:16px; margin-top:16px; }
+  .side-user{ display:flex; align-items:center; gap:10px; padding:8px; font-size:13.5px; }
+  .avatar{ width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--accent),#1a5c56); display:flex; align-items:center; justify-content:center; font-family:var(--ff-display); font-weight:700; color:#04120f; flex-shrink:0; }
+
+  /* ---- main column ---- */
+  .main-col{ flex:1; min-width:0; }
+  .topbar{
+    height:76px; display:flex; align-items:center; justify-content:space-between;
+    padding:0 32px; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20;
+    background:rgba(10,15,28,0.75); backdrop-filter:blur(14px);
+  }
+  .search-box{ display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 14px; width:320px; max-width:40vw; }
+  .search-box svg{ width:16px; height:16px; stroke:var(--text-mute); flex-shrink:0; }
+  .search-box input{ background:none; border:none; color:var(--text); font-size:14px; width:100%; }
+  .search-box input:focus{ outline:none; }
+  .topbar-right{ display:flex; align-items:center; gap:18px; }
+  .icon-btn{ width:38px; height:38px; border-radius:10px; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; position:relative; background:var(--surface); }
+  .icon-btn svg{ width:17px; height:17px; stroke:var(--text-dim); }
+  .icon-btn .dot{ position:absolute; top:8px; right:8px; width:7px; height:7px; border-radius:50%; background:var(--amber); }
+  .mobile-nav-toggle{ display:none; }
+
+  .content{ padding:32px; }
+
+  /* ---- hero ---- */
+  .dash-hero{
+    display:grid; grid-template-columns:1.3fr 1fr; gap:32px; align-items:center;
+    background:linear-gradient(135deg, var(--surface), var(--bg-raise));
+    border:1px solid var(--line); border-radius:var(--radius-lg); padding:40px; margin-bottom:28px;
+  }
+  .dash-hero h1{ font-size:30px; margin-bottom:12px; }
+  .dash-hero p{ max-width:440px; }
+  .hero-illustration{ display:flex; align-items:center; justify-content:center; }
+  .hero-illustration svg{ width:100%; max-width:220px; }
+  .hero-cube{ animation:heroSpin 10s linear infinite; }
+  @keyframes heroSpin{ to{ transform:rotate(360deg); } }
+
+  /* ---- quick actions ---- */
+  .section-title{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .section-title h2{ font-size:17px; margin:0; }
+  .qa-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-bottom:28px; }
+  .qa-card{ display:flex; flex-direction:column; gap:12px; cursor:pointer; }
+  .qa-icon{ width:36px; height:36px; border-radius:9px; background:var(--surface-2); display:flex; align-items:center; justify-content:center; }
+  .qa-icon svg{ width:18px; height:18px; stroke:var(--accent); }
+  .qa-card span{ font-size:14px; font-weight:600; }
+
+  /* ---- backend status + live result panel ---- */
+  .backend-status{ font-family:var(--ff-mono); font-size:12px; color:var(--text-mute); display:flex; align-items:center; gap:7px; }
+  .upload-hint{ font-size:12.5px; color:var(--text-mute); margin:-10px 0 16px; }
+  .dot-indicator{ width:7px; height:7px; border-radius:50%; background:var(--text-mute); }
+  .backend-status.online .dot-indicator{ background:var(--good); box-shadow:0 0 6px var(--good); }
+  .backend-status.offline .dot-indicator{ background:var(--danger); }
+  .stage-tag{ font-family:var(--ff-mono); font-size:12px; color:var(--accent); background:rgba(70,212,200,0.1); padding:4px 10px; border-radius:6px; }
+  .qa-card.disabled{ opacity:.5; pointer-events:none; }
+  .qa-card.busy .qa-icon svg{ animation:spin .8s linear infinite; }
+
+  .result-grid{ display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:20px; }
+  .result-label{
+    font-size:12.5px; color:var(--text-dim); margin-bottom:10px; font-weight:600;
+    text-transform:uppercase; letter-spacing:.05em; display:flex; align-items:center; gap:8px;
+  }
+  .result-label::before{ content:''; width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 6px var(--accent); }
+  .result-img{
+    width:100%; height:240px; object-fit:contain; background:#04070c; border-radius:12px;
+    border:1px solid var(--line); box-shadow:inset 0 0 40px rgba(70,212,200,0.06);
+  }
+  #resultPanel{
+    border-top:2px solid var(--accent);
+    box-shadow:0 -1px 0 var(--accent), 0 20px 50px -20px rgba(70,212,200,0.15);
+  }
+  .result-meta{ display:flex; gap:28px; flex-wrap:wrap; margin-bottom:22px; padding:16px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .meta-label{ display:block; font-size:11.5px; color:var(--text-mute); text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; }
+  .meta-val{ font-family:var(--ff-mono); font-size:14px; color:var(--text); }
+  .result-actions{ display:flex; gap:14px; flex-wrap:wrap; }
+
+  /* ---- feature strip ---- */
+  .feature-strip{ display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+  .fs-card{ display:flex; flex-direction:column; gap:10px; }
+  .fs-icon{ width:34px; height:34px; border-radius:9px; background:rgba(70,212,200,0.1); display:flex; align-items:center; justify-content:center; }
+  .fs-icon svg{ width:17px; height:17px; stroke:var(--accent); }
+  .fs-card h4{ font-size:15px; margin:0; }
+  .fs-card p{ font-size:13.5px; margin:0; }
+
+  @media (max-width:1100px){
+    .qa-grid{ grid-template-columns:repeat(2,1fr); }
+    .dash-hero{ grid-template-columns:1fr; }
+    .feature-strip{ grid-template-columns:1fr; }
+  }
+  @media (max-width:860px){
+    .sidebar{ position:fixed; left:0; top:0; z-index:60; transform:translateX(-100%); transition:transform .3s ease; }
+    .sidebar.open{ transform:translateX(0); }
+    .mobile-nav-toggle{ display:flex; }
+    .search-box{ display:none; }
+    .qa-grid{ grid-template-columns:1fr 1fr; }
+    .content{ padding:20px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 64 64" fill="none"><path d="M32 8 L54 20 V44 L32 56 L10 44 V20 Z" stroke="#46d4c8" stroke-width="2" fill="rgba(70,212,200,0.08)"/></svg>
+      MED-HOLO 3D
+    </div>
+    <nav class="side-nav">
+      <a href="dashboard.html" class="active"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Dashboard</a>
+      <a href="features.html"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>Features</a>
+      <a href="about.html"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>About</a>
+      <a href="contact.html"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="m4 6 8 7 8-7"/></svg>Contact</a>
+    </nav>
+    <div class="side-bottom">
+      <a href="index.html" style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;color:var(--text-dim);font-size:14.5px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        Log out
+      </a>
+      <div class="side-user">
+        <div class="avatar">JK</div>
+        <div><div style="color:var(--text);font-weight:600;">Koushik Jadav</div><div style="color:var(--text-mute);">AI/ML Researcher</div></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <button class="icon-btn mobile-nav-toggle" id="mobileNavToggle" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+      </button>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" placeholder="Search scans, reports, patients…">
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot"></span></button>
+        <div class="avatar" style="width:38px;height:38px;">JK</div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="dash-hero scan-frame">
+        <div>
+          <div class="eyebrow">Live pipeline</div>
+          <h1>Here's your imaging pipeline at a glance</h1>
+          <p>MED-HOLO 3D turns raw CT/MRI slices into interactive 3D holographic models — track processing, accuracy, and output across every active study from one screen.</p>
+          <a href="features.html" class="btn btn-primary">Explore features</a>
+        </div>
+        <div class="hero-illustration">
+          <svg viewBox="0 0 200 200" fill="none">
+            <g class="hero-cube" style="transform-origin:100px 100px;">
+              <path d="M100 20 L170 60 V140 L100 180 L30 140 V60 Z" stroke="#46d4c8" stroke-width="1.5" fill="rgba(70,212,200,0.05)"/>
+              <path d="M100 20 V100 M100 100 L170 60 M100 100 L30 60 M100 100 V180" stroke="#46d4c8" stroke-width="1" opacity="0.4"/>
+              <path d="M65 40 L135 40 M50 100 L150 100 M65 160 L135 160" stroke="#46d4c8" stroke-width="0.6" opacity="0.3"/>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <div class="section-title">
+        <h2>Quick actions</h2>
+        <span id="backendStatus" class="backend-status">
+          <span class="dot-indicator"></span> Checking backend…
+        </span>
+      </div>
+      <input type="file" id="scanFileInput" accept="image/*" multiple style="display:none">
+      <p class="upload-hint">Tip: select one image for a quick single-slice preview, or select multiple ordered slices (Ctrl/Cmd+click) for a real multi-slice 3D reconstruction.</p>
+      <div class="qa-grid">
+        <div class="card qa-card reveal" id="qaUpload"><div class="qa-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg></div><span>New scan upload</span></div>
+        <div class="card qa-card reveal" id="qaReports"><div class="qa-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 11h6"/></svg></div><span>View reports</span></div>
+        <div class="card qa-card reveal" id="qaSegment"><div class="qa-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></div><span>Run segmentation</span></div>
+        <div class="card qa-card reveal" id="qaExport"><div class="qa-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg></div><span>Export 3D model</span></div>
+      </div>
+
+      <div class="card reveal" id="resultPanel" style="display:none; margin-bottom:28px;">
+        <div class="section-title"><h2>Bone Segmentation Result</h2><span id="resultStage" class="stage-tag">Segmenting…</span></div>
+        <div class="result-grid">
+          <div class="result-col">
+            <p class="result-label">Processed Slice</p>
+            <img id="imgOriginal" class="result-img" alt="Original upload preview">
+          </div>
+          <div class="result-col">
+            <p class="result-label">Fracture Highlight Overlay</p>
+            <canvas id="overlayCanvas" class="result-img"></canvas>
+            <img id="imgMask" style="display:none;" alt="Segmentation mask">
+          </div>
+        </div>
+        <div class="result-meta">
+          <div><span class="meta-label">Method</span><span id="metaMethod" class="meta-val">—</span></div>
+          <div><span class="meta-label">Foreground</span><span id="metaForeground" class="meta-val">—</span></div>
+          <div><span class="meta-label">Mesh</span><span id="metaMesh" class="meta-val">—</span></div>
+        </div>
+        <div class="result-actions">
+          <button class="btn btn-primary" id="generateMeshBtn"><span class="btn-label">Generate 3D model</span></button>
+          <a class="btn btn-ghost" id="downloadMeshBtn" style="display:none;" download>Download .obj mesh</a>
+          <a class="btn btn-ghost" id="viewHoloBtn" style="display:none;" target="_blank">View 3D Holographic Model</a>
+        </div>
+      </div>
+
+      <div class="section-title"><h2>Built for the full pipeline</h2></div>
+      <div class="feature-strip">
+        <div class="card fs-card reveal"><div class="fs-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></div><h4>AI segmentation</h4><p>Otsu thresholding + U-Net isolate tissue boundaries automatically.</p></div>
+        <div class="card fs-card reveal"><div class="fs-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></div><h4>Marching cubes mesh</h4><p>Segmented slices become a watertight 3D mesh in seconds.</p></div>
+        <div class="card fs-card reveal"><div class="fs-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg></div><h4>Real-time viewer</h4><p>Rotate, slice, and inspect the holographic model in-browser.</p></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg><span class="toast-text"></span></div>
+
+<script>
+/* ==========================================================================
+   MED-HOLO 3D — shared behaviour used across every page
+   ========================================================================== */
+
+// mobile nav toggle
+document.addEventListener('DOMContentLoaded', () => {
+  const toggle = document.querySelector('.nav-toggle');
+  const links = document.querySelector('.navlinks');
+  if (toggle && links) {
+    toggle.addEventListener('click', () => {
+      links.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', links.classList.contains('open'));
+    });
+    links.querySelectorAll('a').forEach(a => a.addEventListener('click', () => links.classList.remove('open')));
+  }
+
+  // scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window && revealEls.length) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    revealEls.forEach((el, i) => { el.style.setProperty('--i', i % 8); io.observe(el); });
+  } else {
+    revealEls.forEach(el => el.classList.add('in'));
+  }
+
+  // animated counters: <span data-count="1234" data-suffix="+"></span>
+  const counters = document.querySelectorAll('[data-count]');
+  if (counters.length) {
+    const countIO = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        countIO.unobserve(entry.target);
+        const el = entry.target;
+        const target = parseFloat(el.dataset.count);
+        const suffix = el.dataset.suffix || '';
+        const decimals = el.dataset.count.includes('.') ? el.dataset.count.split('.')[1].length : 0;
+        const duration = 1400;
+        const start = performance.now();
+        function tick(now) {
+          const p = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = (target * eased).toFixed(decimals) + suffix;
+          if (p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }, { threshold: 0.4 });
+    counters.forEach(el => countIO.observe(el));
+  }
+
+  // accordion (FAQ)
+  document.querySelectorAll('.accordion-item').forEach(item => {
+    const trigger = item.querySelector('.accordion-trigger');
+    trigger && trigger.addEventListener('click', () => {
+      const wasOpen = item.classList.contains('open');
+      item.closest('.accordion').querySelectorAll('.accordion-item').forEach(i => i.classList.remove('open'));
+      if (!wasOpen) item.classList.add('open');
+    });
+  });
+
+  // password show/hide
+  document.querySelectorAll('.toggle-pass').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = btn.closest('.field').querySelector('input');
+      const isPass = input.type === 'password';
+      input.type = isPass ? 'text' : 'password';
+      btn.classList.toggle('is-visible', isPass);
+    });
+  });
+
+  // testimonial mini-carousel
+  document.querySelectorAll('.carousel').forEach(car => {
+    const track = car.querySelector('.carousel-track');
+    const dots = car.querySelectorAll('.carousel-dot');
+    let index = 0;
+    function go(i) {
+      index = i;
+      track.style.transform = `translateX(-${i * 100}%)`;
+      dots.forEach((d, di) => d.classList.toggle('active', di === i));
+    }
+    dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
+    if (dots.length) setInterval(() => go((index + 1) % dots.length), 5000);
+  });
+});
+
+// toast helper
+function showToast(message, targetId = 'toast') {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  el.querySelector('.toast-text').textContent = message;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// floating particle background — used on login page
+function initParticles(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let w, h, particles;
+
+  function resize() {
+    w = canvas.width = canvas.offsetWidth * devicePixelRatio;
+    h = canvas.height = canvas.offsetHeight * devicePixelRatio;
+  }
+  function makeParticles() {
+    const count = Math.min(70, Math.floor((canvas.offsetWidth * canvas.offsetHeight) / 14000));
+    particles = Array.from({ length: count }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: (Math.random() * 1.6 + 0.4) * devicePixelRatio,
+      vx: (Math.random() - 0.5) * 0.15 * devicePixelRatio,
+      vy: (Math.random() - 0.5) * 0.15 * devicePixelRatio,
+      a: Math.random() * 0.5 + 0.15
+    }));
+  }
+  function frame() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
+      if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(70,212,200,${p.a})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(frame);
+  }
+  resize(); makeParticles(); frame();
+  window.addEventListener('resize', () => { resize(); makeParticles(); });
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) frame();
+}
+
+</script>
+<script>
+  document.getElementById('mobileNavToggle').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('open');
+  });
+
+  // ============================================================
+  // MED-HOLO 3D backend integration
+  // Change this if your FastAPI server runs somewhere other than
+  // localhost:8000 (e.g. a deployed URL).
+  // ============================================================
+  const API_BASE = 'http://localhost:8000';
+
+  const statusEl = document.getElementById('backendStatus');
+  const fileInput = document.getElementById('scanFileInput');
+  const resultPanel = document.getElementById('resultPanel');
+  const resultStage = document.getElementById('resultStage');
+  const imgOriginal = document.getElementById('imgOriginal');
+  const imgMask = document.getElementById('imgMask');
+  const overlayCanvas = document.getElementById('overlayCanvas');
+  const metaMethod = document.getElementById('metaMethod');
+  const metaForeground = document.getElementById('metaForeground');
+  const metaMesh = document.getElementById('metaMesh');
+  const generateMeshBtn = document.getElementById('generateMeshBtn');
+  const downloadMeshBtn = document.getElementById('downloadMeshBtn');
+  const viewHoloBtn = document.getElementById('viewHoloBtn');
+  const qaUpload = document.getElementById('qaUpload');
+  const qaSegment = document.getElementById('qaSegment');
+  const qaReports = document.getElementById('qaReports');
+  const qaExport = document.getElementById('qaExport');
+
+  let lastMaskId = null;
+  let lastMeshUrl = null;
+
+  async function checkBackend() {
+    try {
+      const res = await fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(2500) });
+      if (res.ok) {
+        statusEl.classList.add('online'); statusEl.classList.remove('offline');
+        statusEl.lastChild.textContent = ' Backend connected';
+        return true;
+      }
+      throw new Error('bad status');
+    } catch {
+      statusEl.classList.add('offline'); statusEl.classList.remove('online');
+      statusEl.lastChild.textContent = ' Backend offline — start your FastAPI server';
+      return false;
+    }
+  }
+  checkBackend();
+
+  qaUpload.addEventListener('click', () => fileInput.click());
+  qaSegment.addEventListener('click', () => fileInput.click());
+  qaReports.addEventListener('click', () => {
+    if (resultPanel.style.display === 'none') {
+      showToast('Upload a scan first — there\'s nothing to report yet.');
+      return;
+    }
+    resultPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  qaExport.addEventListener('click', () => {
+    if (!lastMeshUrl) {
+      showToast('Generate a 3D model first, then export it.');
+      return;
+    }
+    downloadMeshBtn.click();
+  });
+
+  fileInput.addEventListener('change', async () => {
+    const files = Array.from(fileInput.files);
+    if (!files.length) return;
+
+    const online = await checkBackend();
+    if (!online) {
+      showToast('Can\'t reach the backend at ' + API_BASE + '. Start it and try again.');
+      return;
+    }
+
+    if (files.length > 1) {
+      await runMultiSliceReconstruction(files);
+    } else {
+      await runSingleSlicePreview(files[0]);
+    }
+    fileInput.value = '';
+  });
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  // Draws the processed X-ray with the fracture mask painted on top in red,
+  // matching the reference overlay look (red region directly on the bone).
+  async function drawOverlay(canvas, baseImgUrl, maskImgUrl) {
+    const [base, mask] = await Promise.all([loadImage(baseImgUrl), loadImage(maskImgUrl)]);
+
+    canvas.width = base.naturalWidth;
+    canvas.height = base.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(base, 0, 0, canvas.width, canvas.height);
+
+    // Read the mask into an offscreen canvas so we can inspect its pixels
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = canvas.width;
+    maskCanvas.height = canvas.height;
+    const mctx = maskCanvas.getContext('2d');
+    mctx.drawImage(mask, 0, 0, canvas.width, canvas.height);
+    const maskData = mctx.getImageData(0, 0, canvas.width, canvas.height);
+
+    // Build a red RGBA overlay: fully transparent where mask is black,
+    // semi-transparent red where mask is white (fracture region)
+    const overlay = ctx.createImageData(canvas.width, canvas.height);
+    for (let i = 0; i < maskData.data.length; i += 4) {
+      const maskValue = maskData.data[i]; // mask is grayscale, R channel = brightness
+      if (maskValue > 127) {
+        overlay.data[i] = 255;     // R
+        overlay.data[i + 1] = 40;  // G
+        overlay.data[i + 2] = 40;  // B
+        overlay.data[i + 3] = 170; // alpha (~67%)
+      } else {
+        overlay.data[i + 3] = 0;
+      }
+    }
+
+    const overlayCanvasTmp = document.createElement('canvas');
+    overlayCanvasTmp.width = canvas.width;
+    overlayCanvasTmp.height = canvas.height;
+    overlayCanvasTmp.getContext('2d').putImageData(overlay, 0, 0);
+
+    ctx.drawImage(overlayCanvasTmp, 0, 0);
+  }
+
+  async function runSingleSlicePreview(file) {
+    resultPanel.style.display = 'block';
+    resultStage.textContent = 'Segmenting (single-slice preview)…';
+    imgMask.removeAttribute('src');
+    overlayCanvas.getContext('2d').clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    metaMethod.textContent = '—';
+    metaForeground.textContent = '—';
+    metaMesh.textContent = '—';
+    downloadMeshBtn.style.display = 'none';
+    viewHoloBtn.style.display = 'none';
+    lastMeshUrl = null;
+    lastMaskId = null;
+    qaUpload.classList.add('busy');
+    resultPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    imgOriginal.src = URL.createObjectURL(file);
+    generateMeshBtn.style.display = 'inline-flex';
+
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch(`${API_BASE}/api/segment`, { method: 'POST', body: form });
+      if (!res.ok) throw new Error('Segmentation request failed (' + res.status + ')');
+      const data = await res.json();
+
+      lastMaskId = data.mask_id;
+      imgMask.src = API_BASE + data.mask_url;
+      await drawOverlay(overlayCanvas, API_BASE + data.processed_url, API_BASE + data.highlight_url);
+      metaMethod.textContent = data.method;
+      metaForeground.textContent = data.foreground_percent + '%';
+      resultStage.textContent = 'Single-slice preview ready';
+      generateMeshBtn.dataset.mode = 'single';
+      showToast('Segmentation complete — highlighted region shown directly on the scan.');
+    } catch (err) {
+      resultStage.textContent = 'Failed';
+      showToast('Segmentation failed: ' + err.message);
+    } finally {
+      qaUpload.classList.remove('busy');
+    }
+  }
+
+  async function runMultiSliceReconstruction(files) {
+    resultPanel.style.display = 'block';
+    resultStage.textContent = `Reconstructing from ${files.length} real slices…`;
+    imgMask.removeAttribute('src');
+    metaMethod.textContent = '—';
+    metaForeground.textContent = files.length + ' slices';
+    metaMesh.textContent = '—';
+    downloadMeshBtn.style.display = 'none';
+    viewHoloBtn.style.display = 'none';
+    lastMeshUrl = null;
+    lastMaskId = null;
+    qaUpload.classList.add('busy');
+    resultPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    imgOriginal.src = URL.createObjectURL(files[0]);
+
+    try {
+      const form = new FormData();
+      files.forEach(f => form.append('files', f));
+      const res = await fetch(`${API_BASE}/api/reconstruct-volume`, { method: 'POST', body: form });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || ('Reconstruction failed (' + res.status + ')'));
+      }
+      const data = await res.json();
+
+      metaMethod.textContent = data.method;
+      metaMesh.textContent = data.vertex_count + ' verts / ' + data.face_count + ' faces';
+      resultStage.textContent = 'Real multi-slice mesh ready';
+      lastMeshUrl = API_BASE + data.obj_url;
+      downloadMeshBtn.href = lastMeshUrl;
+      downloadMeshBtn.download = data.mesh_id + '.obj';
+      downloadMeshBtn.style.display = 'inline-flex';
+      viewHoloBtn.href = 'mesh-viewer.html?url=' + encodeURIComponent(lastMeshUrl) + '&name=' + encodeURIComponent(data.mesh_id + '.obj');
+      viewHoloBtn.style.display = 'inline-flex';
+      generateMeshBtn.style.display = 'none';
+      showToast(`Real 3D reconstruction complete from ${data.slice_count} slices.`);
+    } catch (err) {
+      resultStage.textContent = 'Failed';
+      showToast(err.message);
+    } finally {
+      qaUpload.classList.remove('busy');
+    }
+  }
+
+  generateMeshBtn.addEventListener('click', async () => {
+    if (!lastMaskId) {
+      showToast('Upload and segment a scan first.');
+      return;
+    }
+    generateMeshBtn.classList.add('btn-loading');
+    resultStage.textContent = 'Reconstructing 3D mesh…';
+    try {
+      const res = await fetch(`${API_BASE}/api/reconstruct?mask_id=${lastMaskId}`, { method: 'POST' });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || ('Reconstruction failed (' + res.status + ')'));
+      }
+      const data = await res.json();
+      lastMeshUrl = API_BASE + data.obj_url;
+      metaMesh.textContent = data.vertex_count + ' verts (' + data.bone_vertex_count + ' bone, '
+        + data.highlight_vertex_count + ' flagged)';
+      resultStage.textContent = 'Mesh ready';
+      downloadMeshBtn.href = lastMeshUrl;
+      downloadMeshBtn.download = data.mesh_id + '.obj';
+      downloadMeshBtn.style.display = 'inline-flex';
+      viewHoloBtn.href = 'mesh-viewer.html?url=' + encodeURIComponent(lastMeshUrl) + '&name=' + encodeURIComponent(data.mesh_id + '.obj');
+      viewHoloBtn.style.display = 'inline-flex';
+      if (data.highlight_percent > 0) {
+        showToast(`3D mesh generated — ${data.highlight_percent}% flagged as irregular (heuristic, not a diagnosis).`);
+      } else {
+        showToast('3D mesh generated — ready to export.');
+      }
+    } catch (err) {
+      resultStage.textContent = 'Failed';
+      showToast(err.message);
+    } finally {
+      generateMeshBtn.classList.remove('btn-loading');
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Holographic Model — MED-HOLO 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#060910; --surface:#121a2d; --line:rgba(255,255,255,0.1);
+    --text:#e9edf5; --text-dim:#aab3c5; --accent:#46d4c8; --accent-glow:rgba(70,212,200,0.5);
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; height:100vh; overflow:hidden; }
+
+  #topbar{
+    height:64px; display:flex; align-items:center; justify-content:space-between; padding:0 24px;
+    border-bottom:1px solid var(--line); position:relative; z-index:5;
+    background:linear-gradient(180deg, rgba(6,9,16,0.9), rgba(6,9,16,0.6));
+  }
+  #topbar .title{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:17px; }
+  #topbar .title span{ color:var(--accent); }
+  #topbar .stats{ font-family:'JetBrains Mono',monospace; font-size:12.5px; color:var(--text-dim); font-weight:400; }
+
+  #viewer{ position:relative; width:100%; height:calc(100vh - 64px); overflow:hidden; }
+  #particleCanvas{ position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; }
+
+  #dropZone{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:14px; color:var(--text-dim); border:2px dashed var(--line); margin:20px; border-radius:16px;
+    transition:border-color .2s ease, background .2s ease; cursor:pointer; z-index:2;
+  }
+  #dropZone.drag{ border-color:var(--accent); background:rgba(70,212,200,0.05); }
+  #dropZone svg{ width:44px; height:44px; stroke:var(--accent); }
+  #dropZone input{ display:none; }
+  #dropZone .hint{ font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-dim); }
+
+  #canvasHolder{ display:none; position:absolute; inset:0; z-index:2; }
+  #canvasHolder.active{ display:block; }
+
+  /* holographic pedestal — glowing ring beneath the mesh */
+  #pedestal{
+    position:absolute; left:50%; bottom:16%; transform:translateX(-50%);
+    width:340px; height:90px; z-index:2; display:none; pointer-events:none;
+  }
+  #pedestal.active{ display:block; }
+  #pedestal .ring{
+    position:absolute; inset:0; border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(70,212,200,0.35) 0%, rgba(70,212,200,0.12) 40%, transparent 72%);
+    filter:blur(2px);
+    animation:pulseRing 3s ease-in-out infinite;
+  }
+  #pedestal .disc{
+    position:absolute; left:50%; top:60%; transform:translate(-50%,-50%);
+    width:260px; height:26px; border-radius:50%;
+    background:linear-gradient(180deg, #1c2740, #0d1420);
+    border:1px solid rgba(70,212,200,0.4);
+    box-shadow:0 0 30px 6px rgba(70,212,200,0.25), inset 0 2px 6px rgba(70,212,200,0.15);
+  }
+  #pedestal .beam{
+    position:absolute; left:50%; bottom:60%; transform:translateX(-50%);
+    width:140px; height:260px;
+    background:linear-gradient(180deg, rgba(70,212,200,0.22), rgba(70,212,200,0.02) 70%, transparent);
+    clip-path:polygon(30% 100%, 70% 100%, 100% 0%, 0% 0%);
+    filter:blur(6px);
+    animation:beamFlicker 2.4s ease-in-out infinite;
+  }
+  @keyframes pulseRing{ 0%,100%{ opacity:.75; transform:scale(1); } 50%{ opacity:1; transform:scale(1.05); } }
+  @keyframes beamFlicker{ 0%,100%{ opacity:.7; } 50%{ opacity:1; } }
+
+  #controls-hint{
+    position:absolute; bottom:20px; left:50%; transform:translateX(-50%); z-index:6;
+    display:flex; gap:22px; font-family:'JetBrains Mono',monospace; font-size:11.5px;
+    color:var(--text-dim); background:rgba(18,26,45,0.75); backdrop-filter:blur(8px);
+    padding:10px 20px; border-radius:10px; border:1px solid var(--line);
+  }
+  #controls-hint .ctl{ display:flex; align-items:center; gap:6px; }
+  #controls-hint svg{ width:14px; height:14px; stroke:var(--accent); }
+
+  #loadNewBtn{
+    position:absolute; top:16px; right:150px; background:var(--surface); border:1px solid var(--line); color:var(--text);
+    padding:10px 16px; border-radius:8px; font-size:13px; cursor:pointer; display:none; z-index:6;
+    transition:border-color .2s ease;
+  }
+  #loadNewBtn:hover{ border-color:var(--accent); }
+  #loadNewBtn.show{ display:block; }
+
+  #downloadBtn{
+    position:absolute; top:16px; right:16px; z-index:6; display:none;
+    background:var(--accent); color:#04120f; border:none; font-weight:600;
+    padding:10px 20px; border-radius:8px; font-size:13.5px; cursor:pointer;
+    box-shadow:0 8px 24px -8px var(--accent-glow); text-decoration:none;
+    align-items:center; gap:8px; transition:transform .18s ease, box-shadow .2s ease;
+  }
+  #downloadBtn.show{ display:inline-flex; }
+  #downloadBtn:hover{ transform:translateY(-2px); box-shadow:0 14px 28px -8px var(--accent-glow); }
+  #downloadBtn svg{ width:16px; height:16px; stroke:#04120f; }
+</style>
+</head>
+<body>
+  <div id="topbar">
+    <div class="title">3D Holographic <span>Bone Model</span></div>
+    <span class="stats" id="meshStats"></span>
+  </div>
+  <div id="viewer">
+    <canvas id="particleCanvas"></canvas>
+
+    <div id="dropZone">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+      <div>Drop your .obj mesh here, or click to choose a file</div>
+      <div class="hint">Works with any MED-HOLO 3D reconstructed mesh</div>
+      <input type="file" id="fileInput" accept=".obj">
+    </div>
+
+    <div id="pedestal">
+      <div class="ring"></div>
+      <div class="beam"></div>
+      <div class="disc"></div>
+    </div>
+
+    <div id="canvasHolder"></div>
+
+    <div id="controls-hint">
+      <span class="ctl"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.8 1 6.47 2.6"/><path d="M21 3v6h-6"/></svg>Rotate</span>
+      <span class="ctl"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>Zoom</span>
+      <span class="ctl"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4M9 21H5a2 2 0 0 1-2-2v-4M15 3h4a2 2 0 0 1 2 2v4M15 21h4a2 2 0 0 0 2-2v-4"/></svg>Pan</span>
+    </div>
+
+    <button id="loadNewBtn">Load another mesh</button>
+    <a id="downloadBtn" download>
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+      Download 3D Model
+    </a>
+  </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script>
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const canvasHolder = document.getElementById('canvasHolder');
+  const meshStats = document.getElementById('meshStats');
+  const loadNewBtn = document.getElementById('loadNewBtn');
+  const pedestal = document.getElementById('pedestal');
+  const downloadBtn = document.getElementById('downloadBtn');
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault(); dropZone.classList.remove('drag');
+    if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', () => { if (fileInput.files.length) loadFile(fileInput.files[0]); });
+  loadNewBtn.addEventListener('click', () => {
+    dropZone.style.display = 'flex';
+    canvasHolder.classList.remove('active');
+    pedestal.classList.remove('active');
+    loadNewBtn.classList.remove('show');
+    downloadBtn.classList.remove('show');
+    meshStats.textContent = '';
+  });
+
+  // ---------- ambient floating particle background ----------
+  const pCanvas = document.getElementById('particleCanvas');
+  const pCtx = pCanvas.getContext('2d');
+  let pw, ph, particles;
+  function resizeParticles() {
+    pw = pCanvas.width = pCanvas.offsetWidth * devicePixelRatio;
+    ph = pCanvas.height = pCanvas.offsetHeight * devicePixelRatio;
+  }
+  function makeParticles() {
+    const count = Math.min(60, Math.floor((pCanvas.offsetWidth * pCanvas.offsetHeight) / 16000));
+    particles = Array.from({ length: count }, () => ({
+      x: Math.random() * pw, y: Math.random() * ph,
+      r: (Math.random() * 1.4 + 0.3) * devicePixelRatio,
+      vy: -(Math.random() * 0.12 + 0.03) * devicePixelRatio,
+      a: Math.random() * 0.4 + 0.1
+    }));
+  }
+  function particleFrame() {
+    pCtx.clearRect(0, 0, pw, ph);
+    particles.forEach(p => {
+      p.y += p.vy;
+      if (p.y < 0) p.y = ph;
+      pCtx.beginPath();
+      pCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      pCtx.fillStyle = `rgba(70,212,200,${p.a})`;
+      pCtx.fill();
+    });
+    requestAnimationFrame(particleFrame);
+  }
+  resizeParticles(); makeParticles();
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) particleFrame();
+  window.addEventListener('resize', () => { resizeParticles(); makeParticles(); });
+
+  // ---------- auto-load a mesh passed via ?url=... (used by the dashboard's
+  // "View 3D Holographic Model" button so users don't have to manually
+  // drag-and-drop the file they just generated) ----------
+  function loadFromUrl(url, filename) {
+    dropZone.style.display = 'none';
+    canvasHolder.classList.add('active');
+    pedestal.classList.add('active');
+    loadNewBtn.classList.add('show');
+    meshStats.textContent = 'Loading…';
+
+    if (!scene) initScene();
+    if (currentMesh) scene.remove(currentMesh);
+
+    fetch(url)
+      .then(res => {
+        if (!res.ok) throw new Error('Could not fetch mesh (' + res.status + ')');
+        return res.text();
+      })
+      .then(text => {
+        renderMeshText(text, filename || 'model.obj', url);
+      })
+      .catch(err => {
+        meshStats.textContent = 'Failed to load: ' + err.message;
+      });
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const autoUrl = params.get('url');
+  if (autoUrl) {
+    // defer slightly so THREE scripts finish attaching
+    window.addEventListener('load', () => loadFromUrl(autoUrl, params.get('name')));
+  }
+
+  // ---------- three.js scene ----------
+  let scene, camera, renderer, controls, currentMesh;
+
+  function initScene() {
+    scene = new THREE.Scene();
+    scene.background = null;
+
+    camera = new THREE.PerspectiveCamera(50, canvasHolder.clientWidth / canvasHolder.clientHeight, 0.1, 5000);
+    camera.position.set(60, 60, 120);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(canvasHolder.clientWidth, canvasHolder.clientHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setClearColor(0x000000, 0);
+    canvasHolder.appendChild(renderer.domElement);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 1.1;
+
+    // cool cyan hologram lighting — rim light + soft fill, no warm tones
+    const hemi = new THREE.HemisphereLight(0x8fe8dc, 0x0a0f1c, 0.55);
+    scene.add(hemi);
+    const rim = new THREE.DirectionalLight(0x46d4c8, 1.6);
+    rim.position.set(-1, 1.2, -1);
+    scene.add(rim);
+    const fill = new THREE.DirectionalLight(0x2fb8ab, 0.6);
+    fill.position.set(1, -0.4, 1);
+    scene.add(fill);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = canvasHolder.clientWidth / canvasHolder.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(canvasHolder.clientWidth, canvasHolder.clientHeight);
+    });
+
+    animate();
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  }
+
+  function frameObject(object) {
+    const box = new THREE.Box3().setFromObject(object);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    object.position.sub(center);
+    object.position.y += size.y * 0.08;
+
+    const maxDim = Math.max(size.x, size.y, size.z);
+    const dist = maxDim * 1.8;
+    camera.position.set(dist * 0.6, dist * 0.45, dist * 0.9);
+    camera.near = maxDim / 100;
+    camera.far = maxDim * 20;
+    camera.updateProjectionMatrix();
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
+
+  function loadFile(file) {
+    if (!file.name.toLowerCase().endsWith('.obj')) {
+      alert('Please choose a .obj file.');
+      return;
+    }
+    dropZone.style.display = 'none';
+    canvasHolder.classList.add('active');
+    pedestal.classList.add('active');
+    loadNewBtn.classList.add('show');
+    meshStats.textContent = 'Loading…';
+
+    if (!scene) initScene();
+    if (currentMesh) scene.remove(currentMesh);
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      renderMeshText(e.target.result, file.name, URL.createObjectURL(file));
+    };
+    reader.onerror = () => { meshStats.textContent = 'Failed to read file.'; };
+    reader.readAsText(file);
+  }
+
+  function renderMeshText(objText, filename, downloadUrl) {
+    const loader = new THREE.OBJLoader();
+    const object = loader.parse(objText);
+
+    let vertCount = 0, faceCount = 0;
+    object.traverse((child) => {
+      if (child.isMesh) {
+        child.material = new THREE.MeshStandardMaterial({
+          color: 0x1c6b64,
+          emissive: 0x46d4c8,
+          emissiveIntensity: 0.35,
+          metalness: 0.25,
+          roughness: 0.4,
+          transparent: true,
+          opacity: 0.92,
+          flatShading: false
+        });
+        if (child.geometry.attributes.position) vertCount += child.geometry.attributes.position.count;
+        if (child.geometry.index) {
+          faceCount += child.geometry.index.count / 3;
+        } else if (child.geometry.attributes.position) {
+          faceCount += child.geometry.attributes.position.count / 3;
+        }
+      }
+    });
+
+    currentMesh = object;
+    scene.add(object);
+    frameObject(object);
+    meshStats.textContent = `${vertCount.toLocaleString()} vertices · ${Math.round(faceCount).toLocaleString()} faces`;
+
+    downloadBtn.href = downloadUrl;
+    downloadBtn.download = filename;
+    downloadBtn.classList.add('show');
+  }
+</script>
+</body>
+</html>

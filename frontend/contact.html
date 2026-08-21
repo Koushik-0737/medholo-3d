@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact — MED-HOLO 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   MED-HOLO 3D — Shared design system
+   Theme: clinical scanner. Deep navy field, single teal scan-glow accent,
+   amber used only as a rare calibration mark. Display face is geometric/
+   technical, body is neutral, mono is reserved for data & timestamps —
+   because this product's whole job is reading data off scans.
+   ========================================================================== */
+
+:root{
+  --bg:            #0a0f1c;
+  --bg-raise:      #0d1424;
+  --surface:       #121a2d;
+  --surface-2:     #1a2439;
+  --line:          rgba(255,255,255,0.08);
+  --line-strong:   rgba(255,255,255,0.14);
+
+  --text:          #e9edf5;
+  --text-dim:      #aab3c5;
+  --text-mute:     #6d7890;
+
+  --accent:        #46d4c8;      /* scan teal */
+  --accent-dim:    #2b8e86;
+  --accent-glow:   rgba(70,212,200,0.35);
+  --amber:         #f2a65a;      /* calibration mark — used sparingly */
+
+  --danger:        #e8677a;
+  --good:          #58d68d;
+
+  --radius-sm:     8px;
+  --radius-md:     14px;
+  --radius-lg:     22px;
+
+  --shadow-card:   0 10px 30px -12px rgba(0,0,0,0.55);
+  --shadow-glow:   0 0 0 1px rgba(70,212,200,0.15), 0 0 40px -8px rgba(70,212,200,0.25);
+
+  --ff-display:    'Space Grotesk', 'Sora', sans-serif;
+  --ff-body:       'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ff-mono:       'JetBrains Mono', 'SFMono-Regular', Menlo, monospace;
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--ff-body);
+  font-size:16px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+h1,h2,h3,h4{
+  font-family:var(--ff-display);
+  font-weight:600;
+  line-height:1.15;
+  margin:0 0 .5em;
+  letter-spacing:-0.01em;
+}
+p{ margin:0 0 1em; color:var(--text-dim); }
+a{ color:inherit; text-decoration:none; }
+ul{ margin:0; padding:0; list-style:none; }
+button{ font-family:inherit; cursor:pointer; }
+img{ max-width:100%; display:block; }
+::selection{ background:var(--accent); color:#04110f; }
+
+/* visible keyboard focus everywhere */
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:3px;
+  border-radius:4px;
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important; }
+}
+
+.container{ max-width:1240px; margin:0 auto; padding:0 32px; }
+.eyebrow{
+  font-family:var(--ff-mono);
+  font-size:12.5px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--accent);
+  display:flex; align-items:center; gap:10px;
+  margin-bottom:14px;
+}
+.eyebrow::before{
+  content:''; width:16px; height:1px; background:var(--accent);
+}
+
+/* scanline sweep — the one signature motif, reused across pages */
+.scan-frame{ position:relative; overflow:hidden; }
+.scan-frame::after{
+  content:'';
+  position:absolute; left:0; right:0; height:2px;
+  background:linear-gradient(90deg, transparent, var(--accent) 50%, transparent);
+  box-shadow:0 0 16px 2px var(--accent-glow);
+  animation:sweep 3.2s ease-in-out infinite;
+  opacity:.85;
+}
+@keyframes sweep{
+  0%{ top:2%; opacity:0; }
+  8%{ opacity:.85; }
+  50%{ top:98%; opacity:.85; }
+  60%{ opacity:0; }
+  100%{ top:98%; opacity:0; }
+}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:14px 26px;
+  border-radius:11px;
+  font-size:14.5px;
+  font-weight:600;
+  border:1px solid transparent;
+  transition:transform .18s ease, box-shadow .25s ease, background .2s ease, border-color .2s ease;
+  white-space:nowrap;
+}
+.btn-primary{
+  background:var(--accent);
+  color:#041512;
+  box-shadow:0 8px 24px -8px var(--accent-glow);
+}
+.btn-primary:hover{ transform:translateY(-2px); box-shadow:0 14px 30px -8px var(--accent-glow); background:#5be0d4; }
+.btn-primary:active{ transform:translateY(0); }
+.btn-ghost{
+  background:transparent; color:var(--text); border-color:var(--line-strong);
+}
+.btn-ghost:hover{ border-color:var(--accent); color:var(--accent); transform:translateY(-2px); }
+.btn-block{ width:100%; }
+.btn[disabled]{ opacity:.6; pointer-events:none; }
+
+.btn-loading .btn-label{ visibility:hidden; }
+.btn-loading{ position:relative; }
+.btn-loading::after{
+  content:''; position:absolute; width:18px; height:18px; border-radius:50%;
+  border:2px solid rgba(4,21,18,.35); border-top-color:#041512;
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{ to{ transform:rotate(360deg); } }
+
+/* ---------- top navigation (marketing pages) ---------- */
+.topnav{
+  position:sticky; top:0; z-index:50;
+  background:rgba(10,15,28,0.72);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.topnav .container{ display:flex; align-items:center; justify-content:space-between; height:76px; }
+.brand{ display:flex; align-items:center; gap:10px; font-family:var(--ff-display); font-weight:700; font-size:18px; letter-spacing:-.01em; }
+.brand-mark{ width:30px; height:30px; }
+.navlinks{ display:flex; align-items:center; gap:36px; }
+.navlinks a{ font-size:14.5px; color:var(--text-dim); position:relative; padding:6px 0; }
+.navlinks a:hover, .navlinks a.active{ color:var(--text); }
+.navlinks a.active::after{
+  content:''; position:absolute; left:0; right:0; bottom:-2px; height:2px; background:var(--accent); border-radius:2px;
+}
+.nav-cta{ display:flex; align-items:center; gap:14px; }
+.nav-toggle{ display:none; background:none; border:1px solid var(--line-strong); border-radius:8px; padding:8px; }
+.nav-toggle svg{ width:20px; height:20px; stroke:var(--text); }
+
+@media (max-width:860px){
+  .navlinks{
+    position:fixed; inset:76px 0 0 0; background:var(--bg-raise);
+    flex-direction:column; padding:32px; gap:24px; transform:translateX(100%);
+    transition:transform .3s ease; border-top:1px solid var(--line);
+  }
+  .navlinks.open{ transform:translateX(0); }
+  .nav-toggle{ display:inline-flex; }
+}
+
+/* ---------- footer ---------- */
+.site-footer{ border-top:1px solid var(--line); padding:48px 0 28px; margin-top:60px; }
+.footer-grid{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:32px; margin-bottom:32px; }
+.footer-links{ display:flex; gap:28px; flex-wrap:wrap; }
+.footer-links a{ color:var(--text-dim); font-size:14px; }
+.footer-links a:hover{ color:var(--accent); }
+.footer-bottom{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; color:var(--text-mute); font-size:13px; font-family:var(--ff-mono); border-top:1px solid var(--line); padding-top:20px; }
+.social-row{ display:flex; gap:14px; }
+.social-row a{ width:34px; height:34px; border:1px solid var(--line-strong); border-radius:9px; display:flex; align-items:center; justify-content:center; }
+.social-row a:hover{ border-color:var(--accent); }
+.social-row svg{ width:16px; height:16px; stroke:var(--text-dim); }
+.social-row a:hover svg{ stroke:var(--accent); }
+
+/* ---------- cards ---------- */
+.card{
+  background:linear-gradient(180deg, var(--surface), var(--surface-2));
+  border:1px solid var(--line);
+  border-radius:var(--radius-md);
+  padding:28px;
+  transition:transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+.card:hover{ transform:translateY(-4px); border-color:var(--line-strong); box-shadow:var(--shadow-card); }
+
+/* ---------- reveal-on-scroll ---------- */
+.reveal{ opacity:0; transform:translateY(24px); transition:opacity .7s ease, transform .7s ease; }
+.reveal.in{ opacity:1; transform:translateY(0); }
+.stagger.in > *{ transition-delay:calc(var(--i, 0) * 90ms); }
+
+/* ---------- glass card (login / contact) ---------- */
+.glass-card{
+  background:rgba(18,26,45,0.55);
+  border:1px solid rgba(255,255,255,0.12);
+  backdrop-filter:blur(20px);
+  border-radius:var(--radius-lg);
+  box-shadow:0 30px 60px -20px rgba(0,0,0,0.6);
+}
+
+/* ---------- form fields ---------- */
+.field{ position:relative; margin-bottom:22px; }
+.field input, .field textarea{
+  width:100%;
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--line-strong);
+  color:var(--text);
+  border-radius:10px;
+  padding:18px 16px 8px;
+  font-size:15px;
+  font-family:var(--ff-body);
+  transition:border-color .2s ease, background .2s ease;
+}
+.field textarea{ min-height:120px; resize:vertical; padding-top:22px; }
+.field label{
+  position:absolute; left:16px; top:16px;
+  color:var(--text-mute); font-size:15px;
+  pointer-events:none;
+  transition:all .18s ease;
+}
+.field input:focus, .field textarea:focus{ outline:none; border-color:var(--accent); background:rgba(70,212,200,0.05); }
+.field input:focus ~ label,
+.field input:not(:placeholder-shown) ~ label,
+.field textarea:focus ~ label,
+.field textarea:not(:placeholder-shown) ~ label{
+  top:6px; font-size:11px; letter-spacing:.03em; color:var(--accent); text-transform:uppercase;
+}
+.field .toggle-pass{
+  position:absolute; right:14px; top:14px; background:none; border:none; padding:6px;
+}
+.field .toggle-pass svg{ width:18px; height:18px; stroke:var(--text-mute); }
+.field .toggle-pass:hover svg{ stroke:var(--accent); }
+.field-error{ font-size:12.5px; color:var(--danger); margin-top:6px; display:none; font-family:var(--ff-mono); }
+.field.has-error input{ border-color:var(--danger); }
+.field.has-error .field-error{ display:block; }
+
+.checkbox-row{ display:flex; align-items:center; justify-content:space-between; margin-bottom:26px; font-size:14px; }
+.checkbox-row label{ display:flex; align-items:center; gap:9px; color:var(--text-dim); cursor:pointer; }
+.checkbox-row input[type=checkbox]{ accent-color:var(--accent); width:16px; height:16px; }
+.checkbox-row a{ color:var(--accent); }
+.checkbox-row a:hover{ text-decoration:underline; }
+
+.divider-or{ display:flex; align-items:center; gap:14px; margin:22px 0; color:var(--text-mute); font-size:12.5px; font-family:var(--ff-mono); text-transform:uppercase; letter-spacing:.08em; }
+.divider-or::before, .divider-or::after{ content:''; flex:1; height:1px; background:var(--line); }
+
+.toast{
+  position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--surface-2); border:1px solid var(--accent); color:var(--text);
+  padding:14px 22px; border-radius:10px; font-size:14px; display:flex; align-items:center; gap:10px;
+  opacity:0; pointer-events:none; transition:all .3s ease; z-index:200; box-shadow:var(--shadow-card);
+}
+.toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+.toast svg{ width:18px; height:18px; stroke:var(--good); }
+
+/* util */
+.text-center{ text-align:center; }
+.mt-0{ margin-top:0; }
+.grad-text{ background:linear-gradient(90deg, var(--text), var(--accent)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+</style>
+<style>
+  .page-hero{ padding:90px 0 50px; text-align:center; }
+  .page-hero h1{ font-size:clamp(28px,4vw,42px); }
+  .page-hero p{ max-width:480px; margin:0 auto; }
+
+  .contact-grid{ display:grid; grid-template-columns:1.2fr 1fr; gap:32px; padding-bottom:70px; align-items:start; }
+  .contact-form-card{ padding:38px; }
+  .form-row{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+
+  .info-col{ display:flex; flex-direction:column; gap:16px; }
+  .info-card{ display:flex; gap:14px; align-items:flex-start; }
+  .info-icon{ width:40px; height:40px; border-radius:10px; background:rgba(70,212,200,0.1); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .info-icon svg{ width:19px; height:19px; stroke:var(--accent); }
+  .info-card h4{ font-size:14.5px; margin:0 0 4px; }
+  .info-card p{ font-size:13.5px; margin:0; }
+
+  .map-box{
+    height:200px; border-radius:var(--radius-md); border:1px solid var(--line);
+    background:
+      linear-gradient(var(--line) 1px, transparent 1px) 0 0/32px 32px,
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/32px 32px,
+      var(--surface);
+    display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden;
+  }
+  .map-pin{ width:34px; height:34px; }
+  .map-pin svg{ width:100%; height:100%; stroke:var(--accent); }
+  .response-note{ font-size:12.5px; color:var(--text-mute); font-family:var(--ff-mono); margin-top:4px; }
+
+  @media (max-width:900px){
+    .contact-grid{ grid-template-columns:1fr; }
+    .form-row{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="topnav">
+  <div class="container">
+    <a href="index.html" class="brand">
+      <svg class="brand-mark" viewBox="0 0 64 64" fill="none"><path d="M32 8 L54 20 V44 L32 56 L10 44 V20 Z" stroke="#46d4c8" stroke-width="2" fill="rgba(70,212,200,0.08)"/></svg>
+      MED-HOLO 3D
+    </a>
+    <nav class="navlinks">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="features.html">Features</a>
+      <a href="about.html">About</a>
+      <a href="contact.html" class="active">Contact</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="index.html" class="btn btn-ghost">Sign in</a>
+      <button class="nav-toggle" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<section class="page-hero container">
+  <div class="eyebrow" style="justify-content:center;">Reach out</div>
+  <h1>Get in touch</h1>
+  <p>Have questions about MED-HOLO 3D? We'd love to hear from you.</p>
+</section>
+
+<div class="container">
+  <div class="contact-grid">
+    <div class="card glass-card contact-form-card reveal">
+      <form id="contactForm" novalidate>
+        <div class="form-row">
+          <div class="field">
+            <input type="text" id="name" placeholder=" " required>
+            <label for="name">Full name</label>
+            <div class="field-error">Please enter your name.</div>
+          </div>
+          <div class="field">
+            <input type="email" id="cEmail" placeholder=" " required>
+            <label for="cEmail">Email address</label>
+            <div class="field-error">Enter a valid email address.</div>
+          </div>
+        </div>
+        <div class="field">
+          <input type="text" id="subject" placeholder=" " required>
+          <label for="subject">Subject</label>
+          <div class="field-error">Please add a subject.</div>
+        </div>
+        <div class="field">
+          <textarea id="message" placeholder=" " required></textarea>
+          <label for="message">Message</label>
+          <div class="field-error">Please write a short message.</div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="sendBtn">
+          <span class="btn-label">Send message</span>
+        </button>
+        <p class="response-note">Typical response time: within 2 business days.</p>
+      </form>
+    </div>
+
+    <div class="info-col">
+      <div class="card info-card reveal">
+        <div class="info-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="m4 6 8 7 8-7"/></svg></div>
+        <div><h4>Email</h4><p>contact@medholo3d.dev</p></div>
+      </div>
+      <div class="card info-card reveal">
+        <div class="info-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13 1 .36 1.98.68 2.92a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.16-1.16a2 2 0 0 1 2.11-.45c.94.32 1.92.55 2.92.68A2 2 0 0 1 22 16.92z"/></svg></div>
+        <div><h4>Phone</h4><p>+91 98XXX XXXXX</p></div>
+      </div>
+      <div class="card info-card reveal">
+        <div class="info-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <div><h4>Institution</h4><p>Amruta Institute of Engineering and Management Sciences, Bidadi, Bengaluru</p></div>
+      </div>
+      <div class="card reveal" style="padding:16px;">
+        <div class="map-box">
+          <div class="map-pin"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        </div>
+      </div>
+      <div class="social-row reveal" style="justify-content:flex-start;">
+        <a href="#" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg></a>
+        <a href="#" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/><path d="M10 9v12M10 13c0-2 2-4 4.5-4S19 11 19 13v8"/></svg></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="brand" style="margin-bottom:14px;"><svg class="brand-mark" viewBox="0 0 64 64" fill="none"><path d="M32 8 L54 20 V44 L32 56 L10 44 V20 Z" stroke="#46d4c8" stroke-width="2" fill="rgba(70,212,200,0.08)"/></svg>MED-HOLO 3D</div>
+        <p style="max-width:260px;font-size:13.5px;">AI-integrated 3D holographic medical imaging, built as a final-year research project.</p>
+      </div>
+      <div class="footer-links">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="features.html">Features</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="social-row">
+        <a href="#" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg></a>
+        <a href="#" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/><path d="M10 9v12M10 13c0-2 2-4 4.5-4S19 11 19 13v8"/></svg></a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 MED-HOLO 3D — Amruta Institute of Engineering and Management Sciences</span>
+      <span>Built with HTML, CSS & JavaScript</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg><span class="toast-text"></span></div>
+
+<script>
+/* ==========================================================================
+   MED-HOLO 3D — shared behaviour used across every page
+   ========================================================================== */
+
+// mobile nav toggle
+document.addEventListener('DOMContentLoaded', () => {
+  const toggle = document.querySelector('.nav-toggle');
+  const links = document.querySelector('.navlinks');
+  if (toggle && links) {
+    toggle.addEventListener('click', () => {
+      links.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', links.classList.contains('open'));
+    });
+    links.querySelectorAll('a').forEach(a => a.addEventListener('click', () => links.classList.remove('open')));
+  }
+
+  // scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window && revealEls.length) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    revealEls.forEach((el, i) => { el.style.setProperty('--i', i % 8); io.observe(el); });
+  } else {
+    revealEls.forEach(el => el.classList.add('in'));
+  }
+
+  // animated counters: <span data-count="1234" data-suffix="+"></span>
+  const counters = document.querySelectorAll('[data-count]');
+  if (counters.length) {
+    const countIO = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        countIO.unobserve(entry.target);
+        const el = entry.target;
+        const target = parseFloat(el.dataset.count);
+        const suffix = el.dataset.suffix || '';
+        const decimals = el.dataset.count.includes('.') ? el.dataset.count.split('.')[1].length : 0;
+        const duration = 1400;
+        const start = performance.now();
+        function tick(now) {
+          const p = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = (target * eased).toFixed(decimals) + suffix;
+          if (p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }, { threshold: 0.4 });
+    counters.forEach(el => countIO.observe(el));
+  }
+
+  // accordion (FAQ)
+  document.querySelectorAll('.accordion-item').forEach(item => {
+    const trigger = item.querySelector('.accordion-trigger');
+    trigger && trigger.addEventListener('click', () => {
+      const wasOpen = item.classList.contains('open');
+      item.closest('.accordion').querySelectorAll('.accordion-item').forEach(i => i.classList.remove('open'));
+      if (!wasOpen) item.classList.add('open');
+    });
+  });
+
+  // password show/hide
+  document.querySelectorAll('.toggle-pass').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = btn.closest('.field').querySelector('input');
+      const isPass = input.type === 'password';
+      input.type = isPass ? 'text' : 'password';
+      btn.classList.toggle('is-visible', isPass);
+    });
+  });
+
+  // testimonial mini-carousel
+  document.querySelectorAll('.carousel').forEach(car => {
+    const track = car.querySelector('.carousel-track');
+    const dots = car.querySelectorAll('.carousel-dot');
+    let index = 0;
+    function go(i) {
+      index = i;
+      track.style.transform = `translateX(-${i * 100}%)`;
+      dots.forEach((d, di) => d.classList.toggle('active', di === i));
+    }
+    dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
+    if (dots.length) setInterval(() => go((index + 1) % dots.length), 5000);
+  });
+});
+
+// toast helper
+function showToast(message, targetId = 'toast') {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  el.querySelector('.toast-text').textContent = message;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// floating particle background — used on login page
+function initParticles(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let w, h, particles;
+
+  function resize() {
+    w = canvas.width = canvas.offsetWidth * devicePixelRatio;
+    h = canvas.height = canvas.offsetHeight * devicePixelRatio;
+  }
+  function makeParticles() {
+    const count = Math.min(70, Math.floor((canvas.offsetWidth * canvas.offsetHeight) / 14000));
+    particles = Array.from({ length: count }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: (Math.random() * 1.6 + 0.4) * devicePixelRatio,
+      vx: (Math.random() - 0.5) * 0.15 * devicePixelRatio,
+      vy: (Math.random() - 0.5) * 0.15 * devicePixelRatio,
+      a: Math.random() * 0.5 + 0.15
+    }));
+  }
+  function frame() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
+      if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(70,212,200,${p.a})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(frame);
+  }
+  resize(); makeParticles(); frame();
+  window.addEventListener('resize', () => { resize(); makeParticles(); });
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) frame();
+}
+
+</script>
+<script>
+  const form = document.getElementById('contactForm');
+  const sendBtn = document.getElementById('sendBtn');
+  function validEmail(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    let ok = true;
+    const checks = [
+      { id: 'name', valid: v => v.trim().length > 0 },
+      { id: 'cEmail', valid: v => validEmail(v) },
+      { id: 'subject', valid: v => v.trim().length > 0 },
+      { id: 'message', valid: v => v.trim().length > 3 }
+    ];
+    checks.forEach(c => {
+      const el = document.getElementById(c.id);
+      const field = el.closest('.field');
+      const good = c.valid(el.value);
+      field.classList.toggle('has-error', !good);
+      if (!good) ok = false;
+    });
+    if (!ok) return;
+
+    sendBtn.classList.add('btn-loading');
+    setTimeout(() => {
+      sendBtn.classList.remove('btn-loading');
+      form.reset();
+      showToast('Message sent — we\'ll reply within 2 business days.');
+    }, 1000);
+  });
+</script>
+</body>
+</html>

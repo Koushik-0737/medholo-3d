@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign in — MED-HOLO 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   MED-HOLO 3D — Shared design system
+   Theme: clinical scanner. Deep navy field, single teal scan-glow accent,
+   amber used only as a rare calibration mark. Display face is geometric/
+   technical, body is neutral, mono is reserved for data & timestamps —
+   because this product's whole job is reading data off scans.
+   ========================================================================== */
+
+:root{
+  --bg:            #0a0f1c;
+  --bg-raise:      #0d1424;
+  --surface:       #121a2d;
+  --surface-2:     #1a2439;
+  --line:          rgba(255,255,255,0.08);
+  --line-strong:   rgba(255,255,255,0.14);
+
+  --text:          #e9edf5;
+  --text-dim:      #aab3c5;
+  --text-mute:     #6d7890;
+
+  --accent:        #46d4c8;      /* scan teal */
+  --accent-2:      #3fa9f5;      /* electric blue — used sparingly alongside teal */
+  --accent-dim:    #2b8e86;
+  --accent-glow:   rgba(70,212,200,0.35);
+  --amber:         #f2a65a;      /* calibration mark — used sparingly */
+
+  --danger:        #e8677a;
+  --good:          #58d68d;
+
+  --radius-sm:     8px;
+  --radius-md:     14px;
+  --radius-lg:     22px;
+
+  --shadow-card:   0 10px 30px -12px rgba(0,0,0,0.55);
+  --shadow-glow:   0 0 0 1px rgba(70,212,200,0.15), 0 0 40px -8px rgba(70,212,200,0.25);
+
+  --ff-display:    'Space Grotesk', 'Sora', sans-serif;
+  --ff-body:       'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ff-mono:       'JetBrains Mono', 'SFMono-Regular', Menlo, monospace;
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--ff-body);
+  font-size:16px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+h1,h2,h3,h4{
+  font-family:var(--ff-display);
+  font-weight:600;
+  line-height:1.15;
+  margin:0 0 .5em;
+  letter-spacing:-0.01em;
+}
+p{ margin:0 0 1em; color:var(--text-dim); }
+a{ color:inherit; text-decoration:none; }
+ul{ margin:0; padding:0; list-style:none; }
+button{ font-family:inherit; cursor:pointer; }
+img{ max-width:100%; display:block; }
+::selection{ background:var(--accent); color:#04110f; }
+
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:3px;
+  border-radius:4px;
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important; }
+}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:14px 26px;
+  border-radius:11px;
+  font-size:14.5px;
+  font-weight:600;
+  border:1px solid transparent;
+  transition:transform .18s ease, box-shadow .25s ease, background .2s ease, border-color .2s ease;
+  white-space:nowrap;
+}
+.btn-primary{
+  background:var(--accent);
+  color:#041512;
+  box-shadow:0 8px 24px -8px var(--accent-glow);
+}
+.btn-primary:hover{ transform:translateY(-2px); box-shadow:0 16px 36px -6px rgba(70,212,200,0.55); background:#5be0d4; }
+.btn-primary:active{ transform:translateY(0); }
+.btn-ghost{
+  background:transparent; color:var(--text); border-color:var(--line-strong);
+}
+.btn-ghost:hover{ border-color:var(--accent); color:var(--accent); transform:translateY(-2px); }
+.btn-block{ width:100%; }
+.btn[disabled]{ opacity:.6; pointer-events:none; }
+
+.btn-loading .btn-label{ visibility:hidden; }
+.btn-loading{ position:relative; }
+.btn-loading::after{
+  content:''; position:absolute; width:18px; height:18px; border-radius:50%;
+  border:2px solid rgba(4,21,18,.35); border-top-color:#041512;
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{ to{ transform:rotate(360deg); } }
+
+/* ---------- glass card ---------- */
+.glass-card{
+  background:rgba(14,20,36,0.5);
+  border:1px solid rgba(255,255,255,0.12);
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+  border-radius:var(--radius-lg);
+  box-shadow:0 30px 70px -20px rgba(0,0,0,0.75), var(--shadow-glow);
+}
+
+/* ---------- form fields ---------- */
+.field{ position:relative; margin-bottom:22px; }
+.field input{
+  width:100%;
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--line-strong);
+  color:var(--text);
+  border-radius:10px;
+  padding:18px 44px 8px 16px;
+  font-size:15px;
+  font-family:var(--ff-body);
+  transition:border-color .2s ease, background .2s ease;
+}
+.field label{
+  position:absolute; left:16px; top:16px;
+  color:var(--text-mute); font-size:15px;
+  pointer-events:none;
+  transition:all .18s ease;
+}
+.field input:focus{ outline:none; border-color:var(--accent); background:rgba(70,212,200,0.06); }
+.field input:focus ~ label,
+.field input:not(:placeholder-shown) ~ label{
+  top:6px; font-size:11px; letter-spacing:.03em; color:var(--accent); text-transform:uppercase;
+}
+.field .toggle-pass{
+  position:absolute; right:12px; top:14px; background:none; border:none; padding:6px;
+}
+.field .toggle-pass svg{ width:18px; height:18px; stroke:var(--text-mute); }
+.field .toggle-pass:hover svg{ stroke:var(--accent); }
+.field-error{ font-size:12.5px; color:var(--danger); margin-top:6px; display:none; font-family:var(--ff-mono); }
+.field.has-error input{ border-color:var(--danger); }
+.field.has-error .field-error{ display:block; }
+
+.checkbox-row{ display:flex; align-items:center; justify-content:space-between; margin-bottom:26px; font-size:14px; }
+.checkbox-row label{ display:flex; align-items:center; gap:9px; color:var(--text-dim); cursor:pointer; }
+.checkbox-row input[type=checkbox]{ accent-color:var(--accent); width:16px; height:16px; }
+.checkbox-row a{ color:var(--accent); }
+.checkbox-row a:hover{ text-decoration:underline; }
+
+.divider-or{ display:flex; align-items:center; gap:14px; margin:22px 0; color:var(--text-mute); font-size:12.5px; font-family:var(--ff-mono); text-transform:uppercase; letter-spacing:.08em; }
+.divider-or::before, .divider-or::after{ content:''; flex:1; height:1px; background:var(--line); }
+
+.toast{
+  position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--surface-2); border:1px solid var(--accent); color:var(--text);
+  padding:14px 22px; border-radius:10px; font-size:14px; display:flex; align-items:center; gap:10px;
+  opacity:0; pointer-events:none; transition:all .3s ease; z-index:200; box-shadow:var(--shadow-card);
+}
+.toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+.toast svg{ width:18px; height:18px; stroke:var(--good); }
+</style>
+
+<!-- ==========================================================================
+     Login-page-only layer system:
+       z-0  .bg-photo    full-bleed reference image, slow ambient drift
+       z-1  .bg-overlay  dark gradient — keeps the card readable
+       z-2  .grid-overlay slow-drifting technical grid
+       z-3  #particles   floating cyan particles (canvas)
+       z-4  .scan-sweep  single soft horizontal scan line, page-wide
+       z-5  .hud-corner  four small pulsing readouts — the signature motif,
+                          echoing the reference image's own HUD panels
+       z-10 .login-wrap  the glass card itself
+   ========================================================================== */
+<style>
+  body.login-body{
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:24px; position:relative; overflow:hidden;
+  }
+
+  /* ---- background photo, slow ambient drift, no distortion ---- */
+  .bg-photo{
+    position:fixed; inset:-6%; z-index:0;
+    background-image:url('assets/img/hologram-bg.jpg');
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+    filter:brightness(0.6) saturate(1.15) contrast(1.05);
+    animation:bgDrift 46s ease-in-out infinite;
+    will-change:transform;
+  }
+  @keyframes bgDrift{
+    0%,100%{ transform:scale(1.07) translate(0,0); }
+    50%{ transform:scale(1.11) translate(-1.4%, -1%); }
+  }
+
+  /* ---- dark gradient — strongest right behind the card, lighter at the
+     very edges so the reference image's HUD panels stay visible in the
+     periphery ---- */
+  .bg-overlay{
+    position:fixed; inset:0; z-index:1; pointer-events:none;
+    background:
+      radial-gradient(720px 620px at 50% 46%, rgba(6,9,16,0.72) 0%, rgba(6,9,16,0.6) 45%, rgba(6,9,16,0.42) 75%, rgba(6,9,16,0.3) 100%),
+      linear-gradient(180deg, rgba(6,9,16,0.55) 0%, rgba(6,9,16,0.35) 30%, rgba(6,9,16,0.55) 70%, rgba(6,9,16,0.8) 100%);
+  }
+
+  /* ---- slow-drifting technical grid ---- */
+  .grid-overlay{
+    position:fixed; inset:0; z-index:2; pointer-events:none;
+    background-image:
+      linear-gradient(rgba(70,212,200,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(70,212,200,0.06) 1px, transparent 1px);
+    background-size:46px 46px;
+    animation:gridDrift 70s linear infinite;
+    opacity:.55;
+  }
+  @keyframes gridDrift{
+    from{ background-position:0 0, 0 0; }
+    to{ background-position:140px 90px, 140px 90px; }
+  }
+
+  #particles{ position:fixed; inset:0; width:100%; height:100%; z-index:3; pointer-events:none; }
+
+  /* ---- single soft scan line sweeping the full viewport ---- */
+  .scan-sweep{
+    position:fixed; left:0; right:0; height:2px; z-index:4; pointer-events:none;
+    background:linear-gradient(90deg, transparent, var(--accent-2) 45%, var(--accent) 55%, transparent);
+    box-shadow:0 0 26px 4px rgba(70,212,200,0.4);
+    animation:pageSweep 9s ease-in-out infinite;
+    opacity:0;
+  }
+  @keyframes pageSweep{
+    0%{ top:-2%; opacity:0; }
+    8%{ opacity:.6; }
+    50%{ top:102%; opacity:.6; }
+    60%{ opacity:0; }
+    100%{ top:102%; opacity:0; }
+  }
+
+  /* ---- HUD corner readouts — the one signature flourish, quiet everywhere else ---- */
+  .hud-corner{
+    position:fixed; z-index:5; pointer-events:none;
+    font-family:var(--ff-mono); font-size:11px; letter-spacing:.08em;
+    color:rgba(70,212,200,0.55); text-transform:uppercase;
+    opacity:0; animation:hudIn .8s ease forwards;
+    display:flex; align-items:center; gap:8px;
+  }
+  .hud-corner .dot{
+    width:6px; height:6px; border-radius:50%; background:var(--accent);
+    box-shadow:0 0 8px 2px rgba(70,212,200,0.7);
+    animation:hudPulse 2.4s ease-in-out infinite;
+  }
+  .hud-tl{ top:22px; left:26px; animation-delay:.2s; }
+  .hud-br{ bottom:22px; right:26px; animation-delay:.4s; flex-direction:row-reverse; }
+  @media (max-width:640px){ .hud-corner{ display:none; } }
+  @keyframes hudIn{ to{ opacity:1; } }
+  @keyframes hudPulse{ 0%,100%{ opacity:.5; transform:scale(1); } 50%{ opacity:1; transform:scale(1.3); } }
+
+  .login-wrap{ position:relative; z-index:10; width:100%; max-width:420px; }
+  .login-card{ padding:44px 38px 34px; opacity:0; transform:translateY(18px); animation:cardIn .7s ease .15s forwards; }
+  @keyframes cardIn{ to{ opacity:1; transform:translateY(0); } }
+  .logo-wrap{ display:flex; flex-direction:column; align-items:center; margin-bottom:20px; opacity:0; animation:fadeUp .6s ease .35s forwards; }
+  @keyframes fadeUp{ from{ opacity:0; transform:translateY(10px);} to{ opacity:1; transform:translateY(0);} }
+  .logo-ring{ position:relative; width:60px; height:60px; margin-bottom:14px; }
+  .logo-ring svg{ width:100%; height:100%; }
+  .logo-cube{ transform-origin:32px 32px; animation:rotateCube 6s linear infinite; }
+  @keyframes rotateCube{ to{ transform:rotate(360deg); } }
+  .logo-scan{ animation:logoSweep 2.6s ease-in-out infinite; }
+  @keyframes logoSweep{
+    0%{ transform:translateY(0); opacity:0; }
+    8%{ opacity:.9; }
+    50%{ transform:translateY(48px); opacity:.9; }
+    58%{ opacity:0; }
+    100%{ transform:translateY(48px); opacity:0; }
+  }
+  .login-eyebrow{
+    font-family:var(--ff-mono); font-size:11.5px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--accent); margin-bottom:8px; display:flex; align-items:center; gap:8px;
+  }
+  .login-eyebrow::before, .login-eyebrow::after{ content:''; width:14px; height:1px; background:var(--accent); opacity:.6; }
+  .project-name{ font-family:var(--ff-display); font-size:22px; font-weight:700; letter-spacing:-.01em; margin-bottom:4px; }
+  .project-name span{ color:var(--accent); }
+  .welcome-msg{ color:var(--text-dim); font-size:14.5px; text-align:center; margin:0; }
+  .login-form{ opacity:0; animation:fadeUp .6s ease .5s forwards; }
+  .google-btn{ display:flex; align-items:center; justify-content:center; gap:10px; }
+  .signup-hint{ text-align:center; font-size:13.5px; color:var(--text-mute); margin-top:22px; margin-bottom:0; }
+  .signup-hint a{ color:var(--accent); }
+  .signup-hint a:hover{ text-decoration:underline; }
+
+  .secure-footer{
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    margin-top:20px; padding-top:18px; border-top:1px solid var(--line);
+    font-family:var(--ff-mono); font-size:11px; letter-spacing:.05em; text-transform:uppercase;
+    color:var(--text-mute); opacity:0; animation:fadeUp .6s ease .65s forwards;
+  }
+  .secure-footer svg{ width:13px; height:13px; stroke:var(--accent-dim); flex-shrink:0; }
+
+  @media (max-width:480px){
+    .login-card{ padding:34px 24px 28px; }
+  }
+</style>
+</head>
+<body class="login-body">
+  <div class="bg-photo" aria-hidden="true"></div>
+  <div class="bg-overlay" aria-hidden="true"></div>
+  <div class="grid-overlay" aria-hidden="true"></div>
+  <canvas id="particles"></canvas>
+  <div class="scan-sweep" aria-hidden="true"></div>
+
+  <div class="hud-corner hud-tl"><span class="dot"></span>MEDHOLO-3D // LINK ACTIVE</div>
+  <div class="hud-corner hud-br">STATUS: SECURE<span class="dot"></span></div>
+
+  <div class="login-wrap">
+    <div class="login-card glass-card">
+      <div class="logo-wrap">
+        <div class="logo-ring">
+          <svg viewBox="0 0 64 64" fill="none">
+            <g class="logo-cube">
+              <path d="M32 8 L54 20 V44 L32 56 L10 44 V20 Z" stroke="#46d4c8" stroke-width="1.6" fill="rgba(70,212,200,0.06)"/>
+              <path d="M32 8 V32 M32 32 L54 20 M32 32 L10 20 M32 32 V56" stroke="#46d4c8" stroke-width="1" opacity="0.5"/>
+            </g>
+            <rect class="logo-scan" x="8" y="8" width="48" height="2" fill="#46d4c8"/>
+          </svg>
+        </div>
+        <div class="login-eyebrow">AI Medical Visualization</div>
+        <div class="project-name">MED<span>-</span>HOLO <span>3D</span></div>
+        <p class="welcome-msg">Sign in to access your imaging dashboard</p>
+      </div>
+
+      <form class="login-form" id="loginForm" novalidate>
+        <div class="field">
+          <input type="text" id="email" placeholder=" " required autocomplete="username">
+          <label for="email">Email or username</label>
+          <div class="field-error">Enter a valid email or username.</div>
+        </div>
+
+        <div class="field">
+          <input type="password" id="password" placeholder=" " required autocomplete="current-password">
+          <label for="password">Password</label>
+          <button type="button" class="toggle-pass" aria-label="Show password">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <div class="field-error">Password can't be empty.</div>
+        </div>
+
+        <div class="checkbox-row">
+          <label><input type="checkbox" id="remember"> Remember me</label>
+          <a href="#" id="forgotLink">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="loginBtn">
+          <span class="btn-label">Sign in</span>
+        </button>
+
+        <div class="divider-or">or</div>
+
+        <button type="button" class="btn btn-ghost btn-block google-btn" id="googleBtn">
+          <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.95v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.95A9 9 0 0 0 0 9c0 1.45.35 2.83.95 4.05l3.02-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .95 4.95l3.02 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>
+          Continue with Google
+        </button>
+
+        <p class="signup-hint">New to MED-HOLO 3D? <a href="contact.html">Request access</a></p>
+      </form>
+
+      <div class="secure-footer">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        Secure Medical Visualization System
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg><span class="toast-text"></span></div>
+
+  <script>
+// toast helper
+function showToast(message, targetId = 'toast') {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  el.querySelector('.toast-text').textContent = message;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// floating particle background
+function initParticles(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let w, h, particles;
+
+  function resize() {
+    w = canvas.width = canvas.offsetWidth * devicePixelRatio;
+    h = canvas.height = canvas.offsetHeight * devicePixelRatio;
+  }
+  function makeParticles() {
+    const count = Math.min(60, Math.floor((canvas.offsetWidth * canvas.offsetHeight) / 16000));
+    particles = Array.from({ length: count }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: (Math.random() * 1.6 + 0.4) * devicePixelRatio,
+      vx: (Math.random() - 0.5) * 0.12 * devicePixelRatio,
+      vy: (Math.random() - 0.5) * 0.12 * devicePixelRatio,
+      a: Math.random() * 0.45 + 0.15
+    }));
+  }
+  function frame() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
+      if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(70,212,200,${p.a})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(frame);
+  }
+  resize(); makeParticles();
+  window.addEventListener('resize', () => { resize(); makeParticles(); });
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) frame();
+  else { frame(); } // draw one static frame so particles are still visible
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initParticles('particles');
+
+  // password show/hide
+  document.querySelectorAll('.toggle-pass').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = btn.closest('.field').querySelector('input');
+      const isPass = input.type === 'password';
+      input.type = isPass ? 'text' : 'password';
+      btn.classList.toggle('is-visible', isPass);
+    });
+  });
+
+  const form = document.getElementById('loginForm');
+  const emailField = document.getElementById('email').closest('.field');
+  const passField = document.getElementById('password').closest('.field');
+  const loginBtn = document.getElementById('loginBtn');
+
+  function validIdentifier(v){ return v.trim().length > 1; } // email OR username
+
+  // Change this if your backend runs somewhere other than localhost:8000
+  const API_BASE = 'http://127.0.0.1:8000';
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    let ok = true;
+    const email = document.getElementById('email').value;
+    const pass = document.getElementById('password').value;
+
+    emailField.classList.toggle('has-error', !validIdentifier(email));
+    if (!validIdentifier(email)) ok = false;
+
+    passField.classList.toggle('has-error', pass.length === 0);
+    if (pass.length === 0) ok = false;
+
+    if (!ok) return;
+
+    loginBtn.classList.add('btn-loading');
+    loginBtn.disabled = true;
+
+    try {
+      const res = await fetch(`${API_BASE}/api/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: email, password: pass })
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.detail || 'Login failed.');
+      }
+
+      const data = await res.json();
+      sessionStorage.setItem('medholo_user', data.username);
+      window.location.href = 'dashboard.html';
+    } catch (err) {
+      loginBtn.classList.remove('btn-loading');
+      loginBtn.disabled = false;
+      showToast(err.message || 'Could not reach the server.');
+    }
+  });
+
+  document.getElementById('googleBtn').addEventListener('click', () => {
+    loginBtn.classList.add('btn-loading');
+    setTimeout(() => { window.location.href = 'dashboard.html'; }, 900);
+  });
+
+  document.getElementById('forgotLink').addEventListener('click', (e) => {
+    e.preventDefault();
+    showToast('Password reset link sent (demo only).');
+  });
+});
+  </script>
+</body>
+</html>
